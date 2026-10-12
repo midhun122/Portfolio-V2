@@ -76,7 +76,7 @@ const TILE_ICONS: Record<string, ReactNode> = {
 const STATS: { value: number; label: string; icon: string }[] = [
   { value: 4, label: "Projects built", icon: "projects" },
   { value: 3, label: "Technical articles", icon: "articles" },
-  { value: 20, label: "Students mentored", icon: "students" },
+  { value: 50, label: "Students mentored", icon: "students" },
   { value: 5, label: "Sessions & workshops", icon: "sessions" },
 ];
 
