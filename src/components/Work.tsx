@@ -1,223 +1,223 @@
-import { useRef, useState, useEffect, type MouseEvent } from "react";
+import { useState } from "react";
 import {
+  AnimatePresence,
   motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
   useReducedMotion,
-  useScroll,
+  type Variants,
 } from "framer-motion";
-import { links, projects, type Project, type VisualKind } from "../data/portfolio";
-import { GhostWord, SectionHead } from "./chrome";
-import { slideIn, viewportOnce } from "../lib/anim";
+import { links, projects, type Project } from "../data/portfolio";
+import { SectionHead } from "./chrome";
+import { fadeUp, viewportOnce } from "../lib/anim";
 
-/* CSS-composed project preview with subtle pointer tilt. */
-function ProjectVisual({ kind, compact }: { kind: VisualKind; compact?: boolean }) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rotateX = useSpring(useTransform(py, [0, 1], [5, -5]), { stiffness: 160, damping: 18 });
-  const rotateY = useSpring(useTransform(px, [0, 1], [-6, 6]), { stiffness: 160, damping: 18 });
+const detail: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: ({ i = 0, instant = false }: { i?: number; instant?: boolean }) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: instant ? 0 : 0.35,
+      delay: instant ? 0 : 0.06 + i * 0.04,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  }),
+};
 
-  const onMove = (e: MouseEvent) => {
-    if (reduce || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
-  };
-  const reset = () => {
-    px.set(0.5);
-    py.set(0.5);
-  };
+const EASE = [0.22, 1, 0.36, 1] as const;
 
+const panelInner: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  show: (instant: boolean = false) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: instant ? 0 : 0.32, delay: instant ? 0 : 0.06, ease: EASE },
+  }),
+  exit: (instant: boolean = false) => ({
+    opacity: 0,
+    y: -6,
+    transition: { duration: instant ? 0 : 0.2, ease: EASE },
+  }),
+};
+
+function ProjectLinks({ p }: { p: Project }) {
   return (
-    <div ref={ref} onMouseMove={onMove} onMouseLeave={reset} style={{ display: "contents" }}>
-      <motion.div
-        className={compact ? "mock sm" : "mock"}
-        style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 900 }}
-        aria-hidden="true"
-      >
-        {kind === "aether" && (
-          <>
-            <div className="mock-sky">
-              <div className="mock-temp">24°</div>
-              <div className="mock-city">
-                KOCHI<br />
-                FEELS 26°
-              </div>
-            </div>
-            <div className="mock-ai">
-              <b>Aether AI</b> — light breeze, high clouds. Leave the umbrella; take
-              the long way home.
-            </div>
-            <div className="mock-bars">
-              {[40, 65, 50, 85, 60, 75, 45].map((hgt, i) => (
-                <motion.i
-                  key={i}
-                  initial={{ height: "8%" }}
-                  whileInView={{ height: `${hgt}%` }}
-                  viewport={viewportOnce}
-                  transition={{ duration: 0.9, delay: 0.3 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                />
-              ))}
-            </div>
-          </>
-        )}
-        {kind === "qr" && (
-          <div className="qr-grid">
-            {Array.from({ length: 81 }, (_, i) => {
-              const cls = (i * 37 + 11) % 5 < 2 ? "f" : (i * 53 + 7) % 11 === 0 ? "a" : "";
-              return <i key={i} className={cls} />;
-            })}
-          </div>
-        )}
-        {kind === "pass" && (
-          <>
-            <div className="mock-pass-head">
-              <div className="mock-avatar" />
-              <div className="mock-idlines">
-                <i />
-                <i />
-                <i />
-              </div>
-            </div>
-            <div className="mock-rx">
-              <b>RxDecode</b> — 2 medicines found · Amoxicillin 500mg · 3× daily ✓
-            </div>
-          </>
-        )}
-        {kind === "event" && (
-          <>
-            <div className="mock-ev live">
-              <b>Opening Keynote</b>
-              <span>09:30 · LIVE</span>
-            </div>
-            <div className="mock-ev">
-              <b>Hack Night</b>
-              <span>18:00 · HALL B</span>
-            </div>
-            <div className="mock-ev">
-              <b>Demo Day</b>
-              <span>SAT · MAIN STAGE</span>
-            </div>
-          </>
-        )}
-      </motion.div>
+    <div className="work-links">
+      <a href={p.github} target="_blank" rel="noopener">
+        Source ↗
+      </a>
+      {p.live ? (
+        <a href={p.live} target="_blank" rel="noopener">
+          Live site ↗
+        </a>
+      ) : (
+        <span className="missing">Live — soon</span>
+      )}
     </div>
   );
 }
 
-function RailCard({ p }: { p: Project }) {
+/* A designed placeholder built from project data — never a fake screenshot. */
+function ProjectPreview({ p, instant }: { p: Project; instant: boolean }) {
+  if (p.preview === "phone" && p.shot) {
+    return (
+      <div className="feature-shot feature-shot--phone">
+        <motion.div className="phone-mock" variants={detail} custom={{ i: 0, instant }}>
+          <img
+            src={p.shot}
+            alt={`${p.name} app screen`}
+            loading="lazy"
+            width="779"
+            height="1600"
+          />
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (p.shot) {
+    return (
+      <div className="feature-shot">
+        <motion.img
+          src={p.shot}
+          alt={`${p.name} interface`}
+          loading="lazy"
+          width="1892"
+          height="862"
+          variants={detail}
+          custom={{ i: 0, instant }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <motion.article
-      className="rail-card"
-      variants={slideIn}
-      whileHover={{ y: -6 }}
-      transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      data-cursor="view"
+    <motion.div
+      className="feature-shot feature-shot--fallback"
+      variants={detail}
+      custom={{ i: 0, instant }}
     >
-      <div className={`rail-visual v-${p.visual}`}>
-        <ProjectVisual kind={p.visual} compact />
-        <span className="status">{p.status}</span>
+      <div className="fallback-top">
+        <span>{p.index} / {p.status}</span>
+        <span>Preview</span>
       </div>
-      <div className="rail-body">
-        <p className="rail-meta">
-          {p.year} · {p.index}
-        </p>
-        <h3 className="rail-name">{p.name}</h3>
-        <p className="rail-tag">{p.tagline}</p>
-        <p className="rail-desc">{p.description}</p>
-        <div className="stack">
-          {p.stack.map((t) => (
-            <span className="chip" key={t}>
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="work-links">
-          <a href={p.github} target="_blank" rel="noopener">
-            GitHub ↗
-          </a>
-          {p.live ? (
-            <a href={p.live} target="_blank" rel="noopener">
-              Live site ↗
-            </a>
-          ) : (
-            <a className="missing" aria-hidden="true" tabIndex={-1}>
-              Live — soon
-            </a>
-          )}
-        </div>
+      <div className="fallback-center">
+        <span className="fallback-mark" aria-hidden="true">{p.name.charAt(0)}</span>
+        <span className="fallback-name">{p.name}</span>
+        <span className="fallback-tag">{p.tagline}</span>
       </div>
-    </motion.article>
+      <div className="fallback-bottom">
+        {p.stack.slice(0, 4).map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </div>
+    </motion.div>
   );
 }
 
 export default function Work() {
-  const secRef = useRef<HTMLElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  const [prog, setProg] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: secRef,
-    offset: ["start end", "end start"],
-  });
-
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const onScroll = () => {
-      const max = rail.scrollWidth - rail.clientWidth;
-      setProg(max > 0 ? rail.scrollLeft / max : 0);
-    };
-    onScroll();
-    rail.addEventListener("scroll", onScroll, { passive: true });
-    return () => rail.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const nudge = (dir: 1 | -1) => {
-    railRef.current?.scrollBy({ left: dir * 400, behavior: "smooth" });
-  };
+  const [activeId, setActiveId] = useState(projects[0].id);
+  const reduce = useReducedMotion();
 
   return (
-    <section className="section work-sec" id="work" aria-label="Selected work" ref={secRef}>
-      <GhostWord word="WORK" progress={scrollYProgress} />
+    <section className="section work-sec" id="work" aria-label="Selected work">
       <SectionHead
         index="01"
         label="Selected work"
-        title={
-          <>
-            Work that <em>escaped the terminal.</em>
-          </>
-        }
-        note="Small builds with real links — each one taught me something I didn't know before."
+        title="Things I shipped."
+        note="A weather app that writes summaries, a QR toolkit, a prescription reader, and an event site. Pick one below to take a closer look."
         link={{ label: "GitHub", href: links.github }}
       />
-      <motion.div
-        className="rail"
-        ref={railRef}
-        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
+
+      <motion.ol
+        className="work-list"
+        variants={fadeUp}
         initial="hidden"
         whileInView="show"
         viewport={viewportOnce}
       >
-        {projects.map((p) => (
-          <RailCard key={p.id} p={p} />
-        ))}
-      </motion.div>
-      <div className="rail-foot">
-        <div className="rail-track" aria-hidden="true">
-          <motion.div className="rail-fill" style={{ scaleX: prog }} />
-        </div>
-        <div className="rail-nav">
-          <button type="button" onClick={() => nudge(-1)} aria-label="Scroll projects left">
-            ←
-          </button>
-          <button type="button" onClick={() => nudge(1)} aria-label="Scroll projects right">
-            →
-          </button>
-        </div>
-      </div>
+        {projects.map((p) => {
+          const isActive = p.id === activeId;
+          const panelId = `project-panel-${p.id}`;
+          return (
+            <li className="project-item" key={p.id}>
+              <button
+                type="button"
+                className={`work-row${isActive ? " is-active" : ""}`}
+                onClick={() => setActiveId(p.id)}
+                aria-expanded={isActive}
+                aria-controls={panelId}
+                aria-current={isActive ? "true" : undefined}
+              >
+                <span className="row-num">{p.index}</span>
+                {p.shot ? (
+                  <span className="row-shot" aria-hidden="true">
+                    <img src={p.shot} alt="" loading="lazy" width="1895" height="868" />
+                  </span>
+                ) : (
+                  <span className="row-thumb" aria-hidden="true">{p.index}</span>
+                )}
+                <span className="row-main">
+                  <span className="row-name">{p.name}</span>
+                  <span className="row-tag">{p.tagline}</span>
+                </span>
+                <span className="row-year">{p.year}</span>
+                <span className={`row-toggle${isActive ? " is-open" : ""}`} aria-hidden="true">
+                  {isActive ? "−" : "+"}
+                </span>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {isActive && (
+                  <motion.div
+                    id={panelId}
+                    className="project-panel"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={reduce ? { duration: 0 } : { duration: 0.42, ease: EASE }}
+                    style={{ overflow: "hidden" }}
+                  >
+                    <motion.div
+                      className="project-panel-inner"
+                      variants={panelInner}
+                      custom={!!reduce}
+                      initial="hidden"
+                      animate="show"
+                      exit="exit"
+                    >
+                      <ProjectPreview p={p} instant={!!reduce} />
+
+                      <div className="feature-body">
+                        <motion.p className="row-meta" variants={detail} custom={{ i: 1, instant: !!reduce }}>
+                          {p.index} · {p.year} · {p.status}
+                        </motion.p>
+                        <motion.h3 className="feature-name" variants={detail} custom={{ i: 2, instant: !!reduce }}>
+                          {p.name}
+                        </motion.h3>
+                        <motion.p className="feature-tag" variants={detail} custom={{ i: 3, instant: !!reduce }}>
+                          {p.tagline}
+                        </motion.p>
+                        <motion.p className="feature-desc" variants={detail} custom={{ i: 4, instant: !!reduce }}>
+                          {p.description}
+                        </motion.p>
+                        <motion.div className="stack" variants={detail} custom={{ i: 5, instant: !!reduce }}>
+                          {p.stack.map((t) => (
+                            <span className="chip" key={t}>
+                              {t}
+                            </span>
+                          ))}
+                        </motion.div>
+                        <motion.div variants={detail} custom={{ i: 6, instant: !!reduce }}>
+                          <ProjectLinks p={p} />
+                        </motion.div>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </li>
+          );
+        })}
+      </motion.ol>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -8,6 +8,7 @@ import {
 } from "framer-motion";
 import { links } from "../data/portfolio";
 import { Magnetic } from "./chrome";
+import GradientASCII from "./reactbits/GradientASCII";
 import Terminal from "./Terminal";
 
 const lineWrap: Variants = {
@@ -48,101 +49,6 @@ function useTypewriter() {
   return text;
 }
 
-/* Restrained cursor-reactive dot field. Off on touch / reduced-motion. */
-function DotField() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduce = useReducedMotion();
-
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv || reduce || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      if (cv) cv.style.display = "none";
-      return;
-    }
-    const ctx = cv.getContext("2d")!;
-    let dots: { x: number; y: number }[] = [];
-    let mx = -9999, my = -9999, w = 0, h = 0;
-
-    const size = () => {
-      const r = cv.parentElement!.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = r.width;
-      h = r.height;
-      cv.width = w * dpr;
-      cv.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dots = [];
-      const gap = 46;
-      for (let yy = gap / 2; yy < h; yy += gap)
-        for (let xx = gap / 2; xx < w; xx += gap) dots.push({ x: xx, y: yy });
-    };
-    size();
-    window.addEventListener("resize", size);
-    const host = cv.parentElement!;
-    const move = (e: MouseEvent) => {
-      const r = cv.getBoundingClientRect();
-      mx = e.clientX - r.left;
-      my = e.clientY - r.top;
-    };
-    const leave = () => {
-      mx = -9999;
-      my = -9999;
-    };
-    host.addEventListener("mousemove", move);
-    host.addEventListener("mouseleave", leave);
-
-    // Run the loop only while the hero is actually on screen — an always-on
-    // full-viewport canvas is pure wasted GPU once you scroll past it.
-    let raf = 0;
-    let on = false;
-    const draw = () => {
-      raf = 0;
-      if (!on) return;
-      ctx.clearRect(0, 0, w, h);
-      for (const d of dots) {
-        const dx = d.x - mx, dy = d.y - my;
-        const glow = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 190);
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 1 + glow * 1.6, 0, Math.PI * 2);
-        ctx.fillStyle =
-          glow > 0.02
-            ? `rgba(217,166,72,${(0.1 + glow * 0.55).toFixed(3)})`
-            : "rgba(236,231,220,0.10)";
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    const kick = () => {
-      if (on && !raf) raf = requestAnimationFrame(draw);
-    };
-    const vis = () => {
-      const r = host.getBoundingClientRect();
-      on = r.bottom > 0 && r.top < window.innerHeight && !document.hidden;
-      if (!on && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-      kick();
-    };
-    const io = new IntersectionObserver(vis, { threshold: 0 });
-    io.observe(host);
-    document.addEventListener("visibilitychange", vis);
-    window.addEventListener("scroll", vis, { passive: true });
-    vis();
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      io.disconnect();
-      document.removeEventListener("visibilitychange", vis);
-      window.removeEventListener("scroll", vis);
-      window.removeEventListener("resize", size);
-      host.removeEventListener("mousemove", move);
-      host.removeEventListener("mouseleave", leave);
-    };
-  }, [reduce]);
-
-  return <canvas className="hero-field" ref={ref} aria-hidden="true" />;
-}
-
 export default function Hero() {
   const reduce = useReducedMotion();
   const typed = useTypewriter();
@@ -163,7 +69,27 @@ export default function Hero() {
         my.set(e.clientY - r.top);
       }}
     >
-      <DotField />
+      <div className="hero-ascii" aria-hidden="true">
+        <GradientASCII
+          colors={["#1a1510", "#6d5127", "#c49a44", "#e9d2a0"]}
+          shape="horizon"
+          characters=" .·:-=+*#%@"
+          cellSize={18}
+          density={0.58}
+          glyphOpacity={0.62}
+          glow={0.2}
+          gradientOpacity={0.42}
+          flow={0.3}
+          speed={0.4}
+          grain={0.04}
+          flicker={0.05}
+          scrambleRadius={0.08}
+          clickEffect="none"
+          dpr={1.25}
+          fontFamily="'JetBrains Mono', monospace"
+          intro
+        />
+      </div>
       {!reduce && (
         <motion.div className="hero-orb" aria-hidden="true" style={{ x: ox, y: oy, left: 0, top: 0 }} />
       )}

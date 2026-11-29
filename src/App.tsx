@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { MotionConfig, useReducedMotion } from "framer-motion";
-import { Cursor, Footer, Nav, Progress } from "./components/chrome";
+import { Footer, Nav, Progress } from "./components/chrome";
 import Atmosphere from "./components/Atmosphere";
 import Hero from "./components/Hero";
 import Work from "./components/Work";
@@ -18,19 +18,21 @@ export default function App() {
         Skip to work
       </a>
       <Progress />
-      <Cursor />
       <div className="grain" aria-hidden="true" />
       <Atmosphere />
       <Nav />
       <main id="top">
         <Hero />
-        <Marquee />
-        <Work />
-        <About />
-        <Experience />
-        <Journey />
-        <Writing />
-        <Contact />
+        <div className="after-hero">
+          <div className="gridlines" aria-hidden="true" />
+          <Marquee />
+          <Work />
+          <About />
+          <Experience />
+          <Journey />
+          <Writing />
+          <Contact />
+        </div>
       </main>
       <Footer />
     </MotionConfig>

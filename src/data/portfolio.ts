@@ -1,7 +1,7 @@
 // Single source of truth for portfolio content.
 // Add a project / post / milestone here — no component edits needed.
 
-export type VisualKind = "aether" | "qr" | "pass" | "event";
+export type VisualKind = "aether" | "qr" | "pass" | "event" | "remindly";
 
 export interface Project {
   id: string;
@@ -15,6 +15,10 @@ export interface Project {
   github: string;
   live: string | null;
   visual: VisualKind;
+  /** Real screenshot in public/shots/ — shown in the expanded project panel. */
+  shot?: string;
+  /** Present a phone screenshot inside a device frame. */
+  preview?: "phone";
 }
 
 export interface Post {
@@ -78,6 +82,7 @@ export const projects: Project[] = [
     github: "https://github.com/midhun122/Aether-Weather-app",
     live: "https://midhun122.github.io/Aether-Weather-app/",
     visual: "aether",
+    shot: "/shots/aether.jpg",
   },
   {
     id: "inoqr",
@@ -90,12 +95,29 @@ export const projects: Project[] = [
     status: "In development",
     stack: ["React", "Vite", "TypeScript"],
     github: "https://github.com/midhun122/inoqr-frontend",
-    live: null,
+    live: "https://qr.inovuslabs.org/",
     visual: "qr",
+    shot: "/shots/inoqr.jpg",
+  },
+  {
+    id: "remindly",
+    index: "03",
+    name: "Remindly",
+    tagline: "Reminders that actually work.",
+    description:
+      "An Android reminder and alarm app built around reliability and a clean, distraction-free interface. Still in development.",
+    year: "2026",
+    status: "In development",
+    stack: ["Kotlin", "Jetpack Compose", "Android", "Material 3"],
+    github: "https://github.com/midhun122/Remindly",
+    live: null,
+    visual: "remindly",
+    shot: "/shots/remindly.jpg",
+    preview: "phone",
   },
   {
     id: "mediqr",
-    index: "03",
+    index: "04",
     name: "MediQR Health",
     tagline: "A health passport that fits in a QR code.",
     description:
@@ -106,20 +128,6 @@ export const projects: Project[] = [
     github: "https://github.com/midhun122/MediQR-health",
     live: null,
     visual: "pass",
-  },
-  {
-    id: "techfest",
-    index: "04",
-    name: "TechFest Site",
-    tagline: "An event page built for phones first.",
-    description:
-      "A responsive event website with a performance-tuned fixed header and a scalable component structure. An ongoing exercise in mobile-first layout, polish, and load performance.",
-    year: "2026",
-    status: "Work in progress",
-    stack: ["React", "TypeScript", "Tailwind"],
-    github: "https://github.com/midhun122/event-website-react",
-    live: null,
-    visual: "event",
   },
 ];
 

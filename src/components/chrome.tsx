@@ -18,54 +18,6 @@ export function Progress() {
   return <motion.div className="progress" style={{ scaleX }} aria-hidden="true" />;
 }
 
-/* ── cursor: dot + trailer ring, grows over [data-cursor] zones ── */
-export function Cursor() {
-  const reduce = useReducedMotion();
-  const [enabled, setEnabled] = useState(false);
-  const dx = useSpring(-100, { stiffness: 900, damping: 55, mass: 0.3 });
-  const dy = useSpring(-100, { stiffness: 900, damping: 55, mass: 0.3 });
-  const rx = useSpring(-100, { stiffness: 220, damping: 24, mass: 0.6 });
-  const ry = useSpring(-100, { stiffness: 220, damping: 24, mass: 0.6 });
-  const [hov, setHov] = useState(false);
-  const [grow, setGrow] = useState(false);
-
-  useEffect(() => {
-    if (reduce || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    setEnabled(true);
-    const move = (e: globalThis.MouseEvent) => {
-      dx.set(e.clientX);
-      dy.set(e.clientY);
-      rx.set(e.clientX);
-      ry.set(e.clientY);
-    };
-    const over = (e: globalThis.MouseEvent) => {
-      const t = e.target as HTMLElement;
-      setGrow(!!t.closest?.("[data-cursor]"));
-      setHov(!!t.closest?.("a, button, input, textarea"));
-    };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseover", over);
-    return () => {
-      window.removeEventListener("mousemove", move);
-      window.removeEventListener("mouseover", over);
-    };
-  }, [reduce, dx, dy, rx, ry]);
-
-  if (!enabled) return null;
-  return (
-    <>
-      <motion.div className="cursor-dot" aria-hidden="true" style={{ x: dx, y: dy, translateX: "-50%", translateY: "-50%" }} />
-      <motion.div
-        className="cursor-ring"
-        aria-hidden="true"
-        style={{ x: rx, y: ry, translateX: "-50%", translateY: "-50%" }}
-        animate={{ scale: grow ? 2.6 : hov ? 1.6 : 1, opacity: grow ? 0.95 : hov ? 0.9 : 0.6 }}
-        transition={{ type: "spring", stiffness: 300, damping: 22 }}
-      />
-    </>
-  );
-}
-
 /* ── magnetic wrapper: subtle pull toward cursor ── */
 export function Magnetic({ children, className }: { children: ReactNode; className?: string }) {
   const reduce = useReducedMotion();
